@@ -28,6 +28,7 @@
 
     <div class="filters" role="group" aria-label="Filter by category">
       <button type="button" class="is-active" data-filter="all">All</button>
+      <button type="button" data-filter="system-design">System Design</button>
       <button type="button" data-filter="networking">Networking</button>
       <button type="button" data-filter="payment-systems">Payment systems</button>
       <button type="button" data-filter="algorithm">Algorithm</button>
@@ -35,6 +36,14 @@
 
     <!-- Add a new post: copy the card below, set data-category, and point it at blog/<slug>/ -->
     <div class="cards cards-full" id="posts">
+      <a class="card project" href="primary-keys/primary-keys.html" data-category="system-design">
+        <div>
+          <h3>Primary Keys: From BIGINT to UUIDv7</h3>
+          <p class="kind">System Design · Interactive</p>
+          <p>Compare primary key strategies and see how ID shape affects database writes and indexes.</p>
+        </div>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
       <a class="card project" href="how-a-website-loads/index.html" data-category="networking">
         <div>
           <h3>What happens when you open a website</h3>

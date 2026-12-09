@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primary Keys: From BIGINT to UUIDv7</title>
+<style>
+:root{
+  --bg:#0d1014; --bg2:#121721; --panel:#161c26; --panel2:#1b222e;
+  --line:#242e3d; --line2:#303c4e;
+  --ink:#e8edf4; --ink2:#9eabbd; --ink3:#6d7b8e;
+  --order:#d2862e; --order-soft:rgba(210,134,46,.15); --order-line:rgba(210,134,46,.45);
+  --chaos:#8b6ae8; --chaos-soft:rgba(139,106,232,.15); --chaos-line:rgba(139,106,232,.45);
+  --good:#4fb87a; --bad:#e05c5c; --warn:#d2a92e;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --measure:40rem;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:17px; line-height:1.72;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- top bar ---------- */
+#top{
+  position:fixed; inset:0 0 auto 0; z-index:50; height:46px;
+  background:rgba(13,16,20,.82); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line); display:flex; align-items:center;
+  padding:0 18px; gap:14px; font-size:13px; color:var(--ink3);
+}
+#top b{color:var(--ink2); font-weight:600; letter-spacing:.02em}
+#here{font-family:var(--mono); font-size:12px; color:var(--order); margin-left:auto; text-align:right}
+#bar{position:fixed; top:46px; left:0; height:2px; width:0; background:var(--order); z-index:51; transition:width .1s linear}
+
+/* ---------- layout ---------- */
+.wrap{max-width:var(--measure); margin:0 auto; padding:0 22px}
+.wide{max-width:70rem; margin:0 auto; padding:0 22px}
+section{padding:68px 0; border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+
+h1{font-family:var(--serif); font-weight:600; font-size:clamp(2.2rem,6vw,3.5rem); line-height:1.08; letter-spacing:-.02em; margin:0 0 18px}
+h2{font-family:var(--serif); font-weight:600; font-size:clamp(1.6rem,3.6vw,2.15rem); line-height:1.18; letter-spacing:-.015em; margin:0 0 20px}
+h3{font-size:1.02rem; font-weight:650; letter-spacing:.01em; margin:34px 0 10px; color:var(--ink)}
+p{margin:0 0 18px; color:#dbe3ec}
+a{color:var(--order); text-decoration-color:var(--order-line); text-underline-offset:3px}
+.kicker{font-family:var(--mono); font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink3); margin:0 0 14px; display:flex; align-items:center; gap:10px}
+.kicker::after{content:""; flex:1; height:1px; background:var(--line)}
+.lede{font-size:1.12rem; color:var(--ink2); line-height:1.65}
+.sub{font-family:var(--serif); font-style:italic; font-size:1.3rem; color:var(--ink2); line-height:1.4; margin:0 0 34px}
+code{font-family:var(--mono); font-size:.87em; background:var(--panel2); border:1px solid var(--line); padding:.1em .38em; border-radius:4px; color:#cfd9e6}
+strong{color:#fff; font-weight:650}
+ul{margin:0 0 18px; padding-left:1.1rem; color:#dbe3ec}
+li{margin-bottom:9px}
+li::marker{color:var(--ink3)}
+.small{font-size:13.5px; color:var(--ink3); line-height:1.6}
+.note{font-size:13.5px; color:var(--ink3); border-left:2px solid var(--line2); padding:2px 0 2px 14px; margin:22px 0}
+
+/* ---------- panels ---------- */
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px}
+.lab{margin:30px 0}
+.lab-h{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:4px}
+.lab-h .t{font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3)}
+.lab-h .n{font-size:15px; font-weight:650}
+.lab-sub{font-size:13.5px; color:var(--ink3); margin:0 0 14px}
+
+button{font-family:inherit; font-size:13px; color:var(--ink); background:var(--panel2); border:1px solid var(--line2); border-radius:7px; padding:7px 13px; cursor:pointer; transition:.14s}
+button:hover{border-color:#44536a; background:#212a38}
+button.on{background:var(--order-soft); border-color:var(--order-line); color:#f0b568}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+
+/* ---------- sim ---------- */
+.sim{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+@media(max-width:720px){.sim{grid-template-columns:1fr}}
+.sp{background:var(--bg2); border:1px solid var(--line); border-radius:10px; padding:13px}
+.sp-h{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:3px}
+.sp-t{font-size:13.5px; font-weight:650; display:flex; align-items:center; gap:7px}
+.dot{width:9px; height:9px; border-radius:2px; flex:none}
+.sp-k{font-family:var(--mono); font-size:10.5px; color:var(--ink3); letter-spacing:.06em}
+.sp canvas{width:100%; display:block; margin:10px 0 2px; border-radius:4px}
+.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:9px}
+.stat{background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:7px 9px}
+.stat .v{font-family:var(--mono); font-size:17px; font-weight:600; line-height:1.25}
+.stat .l{font-size:10.5px; color:var(--ink3); line-height:1.35; margin-top:2px}
+.tip{min-height:17px; font-family:var(--mono); font-size:11px; color:var(--ink3); margin-top:7px}
+
+/* ---------- bars ---------- */
+.barset{margin:16px 0 6px}
+.brow{display:grid; grid-template-columns:7.5rem 1fr; gap:12px; align-items:center; margin-bottom:10px}
+.blab{font-family:var(--mono); font-size:11.5px; color:var(--ink2); text-align:right}
+.btrack{height:26px; display:flex; align-items:center; gap:9px}
+.bfill{height:26px; border-radius:0 4px 4px 0; min-width:3px; transition:width .25s ease}
+.bval{font-family:var(--mono); font-size:12px; color:var(--ink2); white-space:nowrap}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--ink2); margin-top:14px}
+.legend span{display:flex; align-items:center; gap:6px}
+
+/* ---------- inputs ---------- */
+.fields{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:6px}
+.f label{display:block; font-size:12px; color:var(--ink3); margin-bottom:6px}
+.f input[type=range]{width:100%; accent-color:var(--order)}
+.f .rv{font-family:var(--mono); font-size:14px; color:var(--ink)}
+
+/* ---------- bits ---------- */
+.bits{display:grid; grid-template-columns:repeat(32,1fr); gap:3px; margin:14px 0 12px; max-width:640px}
+.bit{aspect-ratio:1; border-radius:2px; background:#2a3240}
+.bit.on{box-shadow:inset 0 0 0 10px currentColor}
+.bitk{display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--ink2)}
+.bitk span{display:flex; align-items:center; gap:6px}
+.idout{font-family:var(--mono); font-size:clamp(11px,2.6vw,15px); word-break:break-all; background:var(--bg2); border:1px solid var(--line); border-radius:7px; padding:11px 13px; margin:12px 0; letter-spacing:.02em}
+.idlist{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px}
+@media(max-width:680px){.idlist{grid-template-columns:1fr}}
+.idlist h4{font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); margin:0 0 8px; font-weight:500}
+.idrow{font-family:var(--mono); font-size:11.5px; padding:5px 8px; border-radius:5px; background:var(--bg2); margin-bottom:4px; border:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.verdict{margin-top:14px; font-size:13.5px; padding:10px 13px; border-radius:7px}
+.verdict.ok{background:rgba(79,184,122,.1); border:1px solid rgba(79,184,122,.3); color:#86d6a6}
+.verdict.no{background:rgba(224,92,92,.1); border:1px solid rgba(224,92,92,.3); color:#eb9191}
+
+/* ---------- table ---------- */
+.tscroll{overflow-x:auto; margin:22px 0; border:1px solid var(--line); border-radius:10px}
+table{border-collapse:collapse; width:100%; min-width:560px; font-size:13.5px}
+th,td{padding:11px 13px; text-align:left; border-bottom:1px solid var(--line)}
+th{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); font-weight:500; background:var(--bg2)}
+td:first-child{color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+.y{color:var(--good)} .n{color:var(--bad)} .m{color:var(--warn)}
+
+/* ---------- timeline ---------- */
+.tl{border-left:2px solid var(--line); margin:22px 0; padding-left:0}
+.tl-i{position:relative; padding:0 0 22px 22px}
+.tl-i::before{content:""; position:absolute; left:-5px; top:7px; width:8px; height:8px; border-radius:50%; background:var(--line2)}
+.tl-i.hit::before{background:var(--order)}
+.tl-i h4{margin:0 0 4px; font-size:14.5px; font-weight:650}
+.tl-i p{margin:0; font-size:14px; color:var(--ink2)}
+
+/* ---------- quiz ---------- */
+.q{border-bottom:1px solid var(--line); padding:14px 0}
+.q:last-of-type{border-bottom:0}
+.q p{margin:0 0 9px; font-size:14.5px; color:#dbe3ec}
+.rec{margin-top:18px; padding:18px; border-radius:10px; background:var(--bg2); border:1px solid var(--order-line)}
+.rec .big{font-family:var(--mono); font-size:19px; color:var(--order); margin-bottom:7px}
+
+/* ---------- code ---------- */
+pre{background:var(--bg2); border:1px solid var(--line); border-radius:9px; padding:15px; overflow-x:auto; font-family:var(--mono); font-size:12.5px; line-height:1.65; color:#cfd9e6; margin:0}
+.cb{position:relative; margin:14px 0}
+.cb button{position:absolute; top:9px; right:9px; font-size:11px; padding:4px 9px; opacity:.6}
+.cb:hover button{opacity:1}
+.cm{color:var(--ink3)} .kw{color:#8b6ae8} .st{color:#d2862e}
+
+footer{padding:50px 0 70px; border-top:1px solid var(--line); color:var(--ink3); font-size:13px}
+.hl-o{color:var(--order)} .hl-c{color:var(--chaos)}
+</style>
+</head>
+<body>
+
+<div id="top"><b>Primary Keys</b> <span class="small">an interactive walk-through</span><span id="here">00 / 06</span></div>
+<div id="bar"></div>
+
+<!-- ============ 0 ============ -->
+<section style="padding-top:110px" id="s0">
+<div class="wrap">
+  <h1>Primary Keys:<br>From BIGINT to UUIDv7</h1>
+  <p class="sub">Why we left auto-increment, why random UUIDs hurt, and how one small change fixed almost everything.</p>
+  <p class="lede">Two databases below. Both insert the same 2,000 rows. The only difference is the shape of the ID. Watch where the writes land.</p>
+</div>
+<div class="wide">
+  <div class="lab">
+    <div id="sim1"></div>
+    <p class="small" style="margin-top:16px; max-width:46rem">One side stays calm, the other thrashes. Everything on this page is the story of that difference &mdash; and how we eventually got the calm <em>and</em> the freedom that made people pick the thrashing side anyway.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+<div class="wrap">
+  <p class="kicker">01 &mdash; The incumbent</p>
+  <h2>BIGINT, and the three cracks</h2>
+  <p>A primary key looks like a boring detail. It's one column. But that column gets copied into every index, every foreign key, every URL &mdash; so picking badly costs you in a dozen places at once.</p>
+  <p><code>BIGINT</code> auto-increment is 1, 2, 3, 4. It has been the default for decades and it earns it, for two reasons.</p>
+
+  <h3>It's tiny</h3>
+  <p>Eight bytes &mdash; but copied everywhere. Every foreign key pointing here stores one. Every secondary index stores one. In MySQL's InnoDB the key is physically embedded in <em>every</em> secondary index entry.</p>
+</div>
+
+<div class="wide">
+  <div class="lab panel">
+    <div class="lab-h"><span class="t">Lab 01</span><span class="n">What the key size alone costs</span></div>
+    <p class="lab-sub">Bytes spent storing <em>just the key</em>, repeated across the table, its indexes and its foreign keys.</p>
+    <div class="fields">
+      <div class="f"><label>Rows in the table</label><input id="cr" type="range" min="0" max="8" step="1" value="3"><div class="rv" id="crv">10 million</div></div>
+      <div class="f"><label>Secondary indexes</label><input id="ci" type="range" min="0" max="8" step="1" value="3"><div class="rv" id="civ">3</div></div>
+      <div class="f"><label>Other tables pointing here</label><input id="cf" type="range" min="0" max="8" step="1" value="2"><div class="rv" id="cfv">2</div></div>
+    </div>
+    <div class="barset" id="cbars"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--order)"></i> BIGINT &middot; 8 bytes</span>
+      <span><i class="dot" style="background:var(--chaos)"></i> UUID &middot; 16 bytes</span>
+    </div>
+    <p class="small" style="margin-top:12px">Back-of-envelope &mdash; ignores row headers and page overhead. The ratio is the point.</p>
+  </div>
+</div>
+
+<div class="wrap">
+  <h3>It writes in one place</h3>
+  <p>Picture the index as a long row of drawers, kept in sorted order. Each drawer holds a few keys, and the database must pull a drawer into memory to touch it.</p>
+  <p>With IDs that always increase, every new row belongs in <strong>the last drawer</strong> &mdash; already open on the desk. Fill it, start a fresh one at the end. One drawer in memory, forever, however big the table gets. That's the calm panel above.</p>
+
+  <h3>Then the world got distributed</h3>
+  <p>Nothing about BIGINT got worse. Three cracks just opened around it.</p>
+  <ul>
+    <li><strong>You must ask the database for an identity.</strong> The row has no name until it's inserted. An offline app can't name what the user just created; a batch job can't build a graph of related records in memory.</li>
+    <li><strong>Two databases both start at 1.</strong> Two shards, two regions, an acquisition &mdash; now you have two rows called <code>1</code>, and merging means rewriting every key and every reference to it.</li>
+    <li><strong>The IDs talk.</strong> Someone who sees <code>/invoices/5012</code> will try <code>5011</code>, and if your permission check is missing they read somebody else's invoice. Sequential IDs also leak growth: sign up twice a month apart, subtract, and you know the company's rate.</li>
+  </ul>
+  <div class="note">BIGINT is unique, ordered, small and sortable &mdash; and fails at being generatable anywhere and leak-proof. Those two misses caused everything that follows.</div>
+</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+<div class="wrap">
+  <p class="kicker">02 &mdash; The swing</p>
+  <h2>UUIDv4, and the bill for randomness</h2>
+  <p>The fix is blunt: stop counting. Pick a number so large and so random nobody picks it twice. 128 bits, 122 of them pure randomness.</p>
+  <div class="idout" style="color:var(--chaos)">f81d4fae-7dec-41d0-a765-00a0c91e6bf6</div>
+  <p>Both misses vanish. Your app mints the ID before the database has heard of the row. Two databases never collide, so merging is a copy. And the URL tells an outsider nothing.</p>
+  <p>Everyone asks about collisions, so let's settle it and never mention it again.</p>
+</div>
+
+<div class="wide">
+  <div class="lab panel">
+    <div class="lab-h"><span class="t">Lab 02</span><span class="n">The collision question</span></div>
+    <p class="lab-sub">Odds that any two IDs in a set of random 122-bit values are identical.</p>
+    <div class="f"><label>Number of IDs you generate</label><input id="colr" type="range" min="3" max="18" step="1" value="12"></div>
+    <div style="display:flex; gap:28px; flex-wrap:wrap; margin-top:14px">
+      <div><div class="rv" id="coln" style="font-size:22px">&mdash;</div><div class="small">IDs generated</div></div>
+      <div><div class="rv" id="colp" style="font-size:22px; color:var(--chaos)">&mdash;</div><div class="small">chance of any collision</div></div>
+    </div>
+    <p class="small" id="colnote" style="margin-top:14px"></p>
+  </div>
+</div>
+
+<div class="wrap">
+  <p>Collisions aren't the problem. The problem is the drawers.</p>
+  <p>With random IDs, <strong>every new row belongs in a random drawer</strong>. Not the last one &mdash; any one. Three things follow, and they compound.</p>
+  <ul>
+    <li><strong>Your cache stops working.</strong> The working set is no longer one drawer, it's the whole index. Once that outgrows memory, inserts turn into disk <em>reads</em> just to find where the row goes &mdash; so inserts get slower as the table grows.</li>
+    <li><strong>Drawers split.</strong> Land in a full drawer and the database must split it in half: allocate, move keys, fix pointers. Do that a few million times and the index is riddled with half-empty pages.</li>
+    <li><strong>Small writes become big ones.</strong> Postgres writes a whole page into its crash log the first time that page changes after a checkpoint. Sequential inserts amortise that over thousands of rows. Random inserts pay it again and again.</li>
+  </ul>
+  <p>Same 2,000 rows, same database, only the ID shape differs. Hover any cell to inspect it.</p>
+</div>
+
+<div class="wide"><div class="lab"><div id="sim2"></div></div></div>
+
+<div class="wrap">
+  <p>Two more costs. It's <strong>twice the size</strong> &mdash; the bill you priced in Lab 01. And it's <strong>not sortable</strong>: BIGINT gave you "newest first" for free, but random UUIDs have no relationship to time, so you need a separate <code>created_at</code> column <em>and</em> an index on it &mdash; which has the random-insert problem all over again.</p>
+  <div class="note">Common trap: storing UUIDs as <code>CHAR(36)</code>. That's 36 bytes instead of 16 in a comparison-heavy column, for nothing. Use a UUID or 16-byte binary column.</div>
+  <p class="small">The panels are a simulation, not a benchmark &mdash; they model one mechanism (a sorted index of fixed-capacity pages, splitting on overflow) so you can see its shape. Real numbers depend on your engine, page size and memory.</p>
+</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+<div class="wrap">
+  <p class="kicker">03 &mdash; The fix</p>
+  <h2>Everyone invents the same answer</h2>
+  <p>A lot of smart people went looking, and they all found the same thing: <strong>put the clock at the front.</strong> If the ID starts with the current time, later IDs are bigger than earlier ones, so new rows go in the last drawer again &mdash; while the rest stays random, so you still generate them anywhere.</p>
+
+  <div class="tl">
+    <div class="tl-i"><h4>UUIDv1 &mdash; right idea, wrong packaging</h4><p>It had a timestamp all along, but the bytes were laid out so it doesn't sort, and it leaked the machine's MAC address.</p></div>
+    <div class="tl-i"><h4>COMB keys, byte-swapping, Snowflake</h4><p>Teams hand-rolled ordered UUIDs; Twitter packed timestamp + machine number + counter into 64 bits. All worked. All bespoke &mdash; and Snowflake needs every generator to have a unique machine number, so you're back to coordination.</p></div>
+    <div class="tl-i hit"><h4>ULID &mdash; the idea, written down</h4><p>Someone finally specified it properly, with a readable encoding. This is the one that moved the conversation.</p></div>
+  </div>
+
+  <h3>ULID</h3>
+  <p>128 bits, split cleanly: <strong>48 bits of timestamp</strong> (milliseconds since 1970) then <strong>80 bits of randomness</strong>, written in a 32-character alphabet that drops the letters people misread. 26 characters, no dashes:</p>
+  <div class="idout" style="color:var(--order)">01ARZ3NDEKTSV4RRFFQ69G5FAV</div>
+  <p>Shorter than a UUID's 36 characters, and because the alphabet is in order, <strong>sorting ULIDs as plain text gives chronological order</strong> &mdash; in a log file, a spreadsheet, a key-value store.</p>
+  <p>So why isn't this the ending? Because of one boring, decisive detail: <strong>it isn't a UUID.</strong> Your database has a <code>uuid</code> type, your ORM has a UUID field, your language has a UUID class. None of them know what a ULID is, so you store it as binary and convert at every edge, forever.</p>
+  <div class="note">ULID got the design right and the packaging slightly wrong &mdash; almost exactly what happened to UUIDv1, in reverse.</div>
+</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+<div class="wrap">
+  <p class="kicker">04 &mdash; The resolution</p>
+  <h2>UUIDv7: the same idea, in a shape everything accepts</h2>
+  <p>The UUID standard was revised in 2024 and added version 7. It is essentially ULID's design, arranged so the result is an ordinary, valid UUID:</p>
+  <ul>
+    <li><strong>48 bits of timestamp</strong> at the front, exactly like ULID.</li>
+    <li><strong>4 bits saying "version 7"</strong> plus <strong>2 bits of UUID bookkeeping</strong>, in the fixed slots every UUID must use.</li>
+    <li><strong>74 bits left over</strong>, filled with randomness &mdash; or a counter, so IDs made in the same millisecond still come out in order.</li>
+  </ul>
+  <p>That's the whole innovation: take the obvious fix and spend the bits so it still passes as a UUID. Inserts go back to the last drawer, and it drops into your existing <code>uuid</code> column with no migration and no custom type.</p>
+  <p>Watch the <span class="hl-o">amber</span> bits (timestamp) against the <span class="hl-c">violet</span> ones (random):</p>
+</div>
+
+<div class="wide">
+  <div class="lab panel">
+    <div class="lab-h"><span class="t">Lab 03</span><span class="n">Inside the 128 bits</span></div>
+    <p class="lab-sub">Real IDs, generated in your browser right now.</p>
+    <div class="row" style="margin-bottom:4px">
+      <button class="on" data-kind="v4">UUIDv4</button>
+      <button data-kind="v7">UUIDv7</button>
+      <button data-kind="ulid">ULID</button>
+      <button id="regen" style="margin-left:auto">&#8635; Generate</button>
+    </div>
+    <div class="idout" id="bitstr">&mdash;</div>
+    <div class="bits" id="bitgrid"></div>
+    <div class="bitk">
+      <span><i class="dot" style="background:var(--order)"></i> timestamp</span>
+      <span><i class="dot" style="background:var(--chaos)"></i> random</span>
+      <span><i class="dot" style="background:#4a5566"></i> version / variant</span>
+      <span style="color:var(--ink3)">each square = 1 bit, lit = 1</span>
+    </div>
+    <p class="small" id="bitnote" style="margin-top:12px"></p>
+  </div>
+
+  <div class="lab panel">
+    <div class="lab-h"><span class="t">Lab 04</span><span class="n">Does sorting give you time order?</span></div>
+    <p class="lab-sub">Generates six IDs in a row, sorts them as plain text, checks whether the original order survived.</p>
+    <div class="row">
+      <button id="g4">Six UUIDv4</button>
+      <button id="g7">Six UUIDv7</button>
+      <button id="gu">Six ULID</button>
+    </div>
+    <div class="idlist">
+      <div><h4>Order created</h4><div id="lcre"></div></div>
+      <div><h4>Sorted as text</h4><div id="lsor"></div></div>
+    </div>
+    <div id="lverd"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <p>That second lab is the underrated part. Once sorting by ID means sorting by time, other problems dissolve: "newest first" needs no extra index, pagination works on the primary key, and two IDs in a log tell you which happened first.</p>
+</div>
+
+<div class="wide">
+  <div class="tscroll">
+    <table>
+      <thead><tr><th></th><th>BIGINT</th><th>UUIDv4</th><th>ULID</th><th>UUIDv7</th></tr></thead>
+      <tbody>
+        <tr><td>Unique without coordination</td><td class="n">no</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
+        <tr><td>Ordered writes (fast inserts)</td><td class="y">yes</td><td class="n">no</td><td class="y">yes</td><td class="y">yes</td></tr>
+        <tr><td>Size</td><td class="y">8 bytes</td><td class="m">16 bytes</td><td class="m">16 bytes</td><td class="m">16 bytes</td></tr>
+        <tr><td>Sorts into time order</td><td class="y">yes</td><td class="n">no</td><td class="y">yes</td><td class="y">yes</td></tr>
+        <tr><td>Sorts as plain text too</td><td class="n">no</td><td class="n">no</td><td class="y">yes</td><td class="m">as hex, yes</td></tr>
+        <tr><td>Generate outside the database</td><td class="n">no</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
+        <tr><td>Hides row count / growth</td><td class="n">no</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
+        <tr><td>Hides creation time</td><td class="m">partly</td><td class="y">yes</td><td class="n">no</td><td class="n">no</td></tr>
+        <tr><td>Native database column type</td><td class="y">yes</td><td class="y">yes</td><td class="n">no</td><td class="y">yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="wrap">
+  <p>Read the v7 column honestly: <strong>not a clean sweep, just the best default.</strong> It loses to BIGINT on size and on hiding creation time, ties ULID on what matters, and beats it on fitting tools that already exist.</p>
+</div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+<div class="wrap">
+  <p class="kicker">05 &mdash; The fine print</p>
+  <h2>What v7 still costs you</h2>
+  <ul>
+    <li><strong>The creation time is public.</strong> Anyone can read it straight off the ID. Usually harmless, occasionally not &mdash; if the <em>timing</em> is the sensitive thing, v4 is still the right tool. That's the one job it wins outright.</li>
+    <li><strong>It's still 16 bytes.</strong> A rounding error for most apps; a real line item for a table with billions of rows and a dozen indexes. Measure rather than assume.</li>
+    <li><strong>Clocks drift.</strong> Two servers milliseconds apart will interleave; a clock stepping backwards briefly emits IDs that sort early. Nothing breaks, but treat the ordering as "good enough for indexes and debugging", not as a precise record.</li>
+  </ul>
+
+  <h3>The pattern that sidesteps most of it</h3>
+  <p>Two columns, separate jobs: a <strong>BIGINT</strong> primary key that never leaves the database, used for joins and foreign keys, and a <strong>UUIDv7</strong> public ID with a unique index for URLs and APIs. You get 8 bytes on every join and an unguessable handle at the edge. The cost is an extra column and index &mdash; worth it when it buys something, not by default.</p>
+</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+<div class="wrap">
+  <p class="kicker">06 &mdash; Your turn</p>
+  <h2>Pick one</h2>
+  <p>Five questions. No scoring &mdash; it just applies the logic above.</p>
+</div>
+<div class="wide">
+  <div class="lab panel" id="quiz">
+    <div class="q" data-q="public"><p>1 &mdash; Do your IDs appear anywhere outsiders can see them?</p><div class="row"><button data-v="1">Yes</button><button data-v="0">No, internal only</button></div></div>
+    <div class="q" data-q="client"><p>2 &mdash; Does anything other than the database need to create IDs?</p><div class="row"><button data-v="1">Yes</button><button data-v="0">No</button></div></div>
+    <div class="q" data-q="merge"><p>3 &mdash; Will rows ever arrive from more than one database?</p><div class="row"><button data-v="1">Yes, or maybe later</button><button data-v="0">No, one database</button></div></div>
+    <div class="q" data-q="time"><p>4 &mdash; Would it be a problem if anyone could read a row's creation time off its ID?</p><div class="row"><button data-v="1">Yes, that's sensitive</button><button data-v="0">No, that's fine</button></div></div>
+    <div class="q" data-q="scale"><p>5 &mdash; Is index size or insert throughput already a measured, painful constraint?</p><div class="row"><button data-v="1">Yes</button><button data-v="0">Not really</button></div></div>
+    <div id="rec" class="small" style="margin-top:18px; color:var(--ink3)">Answer all five to see a recommendation.</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h3>How to write it</h3>
+  <p><strong>Postgres 18+</strong> &mdash; native, nothing to install. On 17 and older, generate v7 in your app and insert into the same <code>uuid</code> column.</p>
+  <div class="cb"><pre><span class="kw">CREATE TABLE</span> orders (
+  id   uuid <span class="kw">PRIMARY KEY DEFAULT</span> uuidv7(),
+  body text
+);
+<span class="cm">-- read the timestamp back out</span>
+<span class="kw">SELECT</span> uuid_extract_timestamp(id) <span class="kw">FROM</span> orders;</pre><button>Copy</button></div>
+
+  <p><strong>MySQL / MariaDB</strong> &mdash; no native v7 function. Generate in your app, store as <code>BINARY(16)</code>, never as text.</p>
+  <div class="cb"><pre><span class="kw">CREATE TABLE</span> orders (
+  id   <span class="kw">BINARY</span>(16) <span class="kw">PRIMARY KEY</span>,   <span class="cm">-- app supplies a v7</span>
+  body <span class="kw">TEXT</span>
+);
+<span class="kw">SELECT</span> BIN_TO_UUID(id) <span class="kw">FROM</span> orders;</pre><button>Copy</button></div>
+  <p class="small">Don't pass <code>UUID_TO_BIN(x, 1)</code> for a v7 &mdash; that byte-swap exists to make MySQL's v1 sort correctly, and it would break v7, which already does.</p>
+
+  <p><strong>Two-column pattern</strong></p>
+  <div class="cb"><pre><span class="kw">CREATE TABLE</span> orders (
+  id        <span class="kw">BIGINT</span> <span class="kw">PRIMARY KEY</span> <span class="kw">GENERATED ALWAYS AS IDENTITY</span>,  <span class="cm">-- joins</span>
+  public_id uuid <span class="kw">NOT NULL UNIQUE DEFAULT</span> uuidv7(),              <span class="cm">-- the world</span>
+  body      text
+);</pre><button>Copy</button></div>
+
+  <p class="small">Don't hand-roll a generator &mdash; every major language has a maintained UUID library with v7. And you don't have to rewrite history: change the default, leave old v4 rows alone. They're all just UUIDs in the same column.</p>
+
+  <h3>The one-paragraph version</h3>
+  <p><strong>UUIDv7</strong> by default for anything distributed or outward-facing. <strong>BIGINT</strong> when it's one database, internal, and you want the smallest fastest thing. <strong>UUIDv4</strong> when hiding creation time genuinely matters. <strong>ULID</strong> when the ID's job is to be sorted as text outside a database.</p>
+</div>
+</section>
+
+<footer>
+<div class="wrap">
+  <p class="small"><strong style="color:var(--ink2)">Going deeper</strong> &mdash; RFC 9562 is the current UUID standard and defines v7. The ULID spec lives in its original repository. The PostgreSQL manual documents <code>uuidv7()</code> and <code>uuid_extract_timestamp()</code>.</p>
+  <p class="small" style="margin-top:18px; color:#53606f">The animated panels are simulations of index-page behaviour, not benchmarks of any particular database.</p>
+</div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var ORDER="#d2862e", CHAOS="#8b6ae8";
+
+/* ===================== progress + section readout ===================== */
+var secs=[].slice.call(document.querySelectorAll("section"));
+var names=["Intro","BIGINT","UUIDv4","The fix","UUIDv7","Fine print","Pick one"];
+function onScroll(){
+  var h=document.documentElement;
+  var p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+  document.getElementById("bar").style.width=Math.min(100,Math.max(0,p*100))+"%";
+  var i=0;
+  for(var k=0;k<secs.length;k++){ if(secs[k].getBoundingClientRect().top<160) i=k; }
+  var n=String(i).padStart(2,"0");
+  document.getElementById("here").textContent=n+" / 06 · "+(names[i]||"");
+}
+addEventListener("scroll",onScroll,{passive:true}); addEventListener("resize",onScroll); onScroll();
+
+/* ===================== LAB: insert simulator ===================== */
+function Sim(host, cfg){
+  var CAP=8, TOTAL=2000, PER_FRAME=10;
+  var el=document.createElement("div"); el.className="sim"; host.appendChild(el);
+
+  var panels=cfg.map(function(c){
+    var d=document.createElement("div"); d.className="sp";
+    d.innerHTML=
+      '<div class="sp-h"><div class="sp-t"><i class="dot" style="background:'+c.color+'"></i>'+c.title+'</div>'+
+      '<div class="sp-k">'+c.note+'</div></div>'+
+      '<canvas></canvas>'+
+      '<div class="stats">'+
+        '<div class="stat"><div class="v" style="color:'+c.color+'">0</div><div class="l">pages used</div></div>'+
+        '<div class="stat"><div class="v" style="color:'+c.color+'">0</div><div class="l">page splits</div></div>'+
+        '<div class="stat"><div class="v" style="color:'+c.color+'">0</div><div class="l">pages touched<br>per 100 inserts</div></div>'+
+      '</div><div class="tip"></div>';
+    el.appendChild(d);
+    return {
+      root:d, cv:d.querySelector("canvas"), ctx:d.querySelector("canvas").getContext("2d"),
+      vals:d.querySelectorAll(".stat .v"), tip:d.querySelector(".tip"),
+      color:c.color, mode:c.mode, st:null, hover:-1
+    };
+  });
+
+  var ctrl=document.createElement("div"); ctrl.className="row"; ctrl.style.marginTop="14px";
+  ctrl.innerHTML='<button class="go">▶ Run both</button><span class="small ins">0 / '+TOTAL+' rows inserted</span>';
+  host.appendChild(ctrl);
+  var goBtn=ctrl.querySelector(".go"), insLbl=ctrl.querySelector(".ins");
+
+  function fresh(){ return {pages:[0], splits:0, touched:new Set(), lastTouchRate:0, last:-1, n:0}; }
+
+  function insert(s, mode){
+    var i;
+    if(mode==="seq"){
+      i=s.pages.length-1;
+      if(s.pages[i]>=CAP){ s.pages.push(0); i=s.pages.length-1; }
+      s.pages[i]++;
+    }else{
+      i=(Math.random()*s.pages.length)|0;
+      if(s.pages[i]>=CAP){
+        var keep=Math.ceil(CAP/2), move=s.pages[i]-keep;
+        s.pages[i]=keep;
+        s.pages.splice(i+1,0,move);
+        s.splits++;
+        if(Math.random()<0.5) i=i+1;
+      }
+      s.pages[i]++;
+    }
+    s.last=i; s.touched.add(i); s.n++;
+    if(s.n%100===0){ s.lastTouchRate=s.touched.size; s.touched=new Set(); }
+  }
+
+  function geom(p){
+    var w=p.cv.clientWidth||300, cell=w<340?7:9, gap=2, step=cell+gap;
+    var cols=Math.max(8,Math.floor((w+gap)/step));
+    return {cell:cell,gap:gap,step:step,cols:cols,w:w};
+  }
+  function draw(p){
+    var s=p.st; if(!s) return;
+    var g=geom(p), rows=Math.ceil(s.pages.length/g.cols);
+    var dpr=Math.min(2,devicePixelRatio||1);
+    var h=Math.max(g.step*8, rows*g.step+2);
+    if(p.cv.width!==Math.round(g.w*dpr)||p.cv.height!==Math.round(h*dpr)){
+      p.cv.width=Math.round(g.w*dpr); p.cv.height=Math.round(h*dpr);
+      p.cv.style.height=h+"px";
+    }
+    var c=p.ctx; c.setTransform(dpr,0,0,dpr,0,0);
+    c.clearRect(0,0,g.w,h);
+    for(var i=0;i<s.pages.length;i++){
+      var x=(i%g.cols)*g.step, y=Math.floor(i/g.cols)*g.step;
+      var f=s.pages[i]/CAP;
+      c.fillStyle="#1e2632"; c.fillRect(x,y,g.cell,g.cell);
+      if(f>0){
+        c.globalAlpha=0.3+0.7*f; c.fillStyle=p.color;
+        c.fillRect(x,y,g.cell,g.cell);
+        c.globalAlpha=1;
+      }
+      if(i===s.last){ c.strokeStyle="#fff"; c.lineWidth=1.5; c.strokeRect(x-.75,y-.75,g.cell+1.5,g.cell+1.5); }
+      if(i===p.hover){ c.strokeStyle="#9eabbd"; c.lineWidth=1; c.strokeRect(x-.5,y-.5,g.cell+1,g.cell+1); }
+    }
+    p.vals[0].textContent=s.pages.length;
+    p.vals[1].textContent=s.splits;
+    p.vals[2].textContent=s.lastTouchRate||"–";
+  }
+
+  panels.forEach(function(p){
+    p.cv.addEventListener("mousemove",function(e){
+      var s=p.st; if(!s) return;
+      var r=p.cv.getBoundingClientRect(), g=geom(p);
+      var col=Math.floor((e.clientX-r.left)/g.step), row=Math.floor((e.clientY-r.top)/g.step);
+      var i=row*g.cols+col;
+      if(col<0||col>=g.cols||i<0||i>=s.pages.length){ p.hover=-1; p.tip.textContent=""; draw(p); return; }
+      p.hover=i;
+      p.tip.textContent="page "+i+" · "+s.pages[i]+" / "+CAP+" slots used";
+      draw(p);
+    });
+    p.cv.addEventListener("mouseleave",function(){ p.hover=-1; p.tip.textContent=""; draw(p); });
+  });
+
+  var raf=null;
+  function reset(){
+    if(raf) cancelAnimationFrame(raf), raf=null;
+    panels.forEach(function(p){ p.st=fresh(); draw(p); });
+    insLbl.textContent="0 / "+TOTAL+" rows inserted";
+  }
+  function run(){
+    reset(); goBtn.textContent="running…"; goBtn.disabled=true;
+    function tick(){
+      for(var k=0;k<PER_FRAME;k++){
+        if(panels[0].st.n>=TOTAL) break;
+        panels.forEach(function(p){ insert(p.st,p.mode); });
+      }
+      panels.forEach(draw);
+      insLbl.textContent=panels[0].st.n.toLocaleString()+" / "+TOTAL+" rows inserted";
+      if(panels[0].st.n<TOTAL){ raf=requestAnimationFrame(tick); }
+      else{ goBtn.textContent="↻ Run again"; goBtn.disabled=false; raf=null; }
+    }
+    raf=requestAnimationFrame(tick);
+  }
+  goBtn.addEventListener("click",run);
+  addEventListener("resize",function(){ panels.forEach(draw); });
+  reset();
+
+  // autoplay once when scrolled into view
+  var fired=false;
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting&&!fired){ fired=true; run(); } });
+  },{threshold:.35});
+  io.observe(host);
+}
+
+Sim(document.getElementById("sim1"),[
+  {title:"Ordered IDs",  note:"1, 2, 3, 4 …",   color:ORDER, mode:"seq"},
+  {title:"Random IDs",   note:"f81d4fae-7dec …", color:CHAOS, mode:"rnd"}
+]);
+Sim(document.getElementById("sim2"),[
+  {title:"UUIDv4",  note:"random — lands anywhere", color:CHAOS, mode:"rnd"},
+  {title:"UUIDv7",  note:"time first — lands at the end", color:ORDER, mode:"seq"}
+]);
+
+/* ===================== LAB 01: size calculator ===================== */
+var rowSteps=[100e3,1e6,5e6,10e6,50e6,100e6,500e6,1e9,5e9];
+var rowLabels=["100 thousand","1 million","5 million","10 million","50 million","100 million","500 million","1 billion","5 billion"];
+function human(b){
+  var u=["B","KB","MB","GB","TB"],i=0;
+  while(b>=1024&&i<u.length-1){ b/=1024; i++; }
+  return (b<10?b.toFixed(1):Math.round(b))+" "+u[i];
+}
+function calc(){
+  var ri=+document.getElementById("cr").value, idx=+document.getElementById("ci").value, fk=+document.getElementById("cf").value;
+  var rows=rowSteps[ri];
+  document.getElementById("crv").textContent=rowLabels[ri];
+  document.getElementById("civ").textContent=idx;
+  document.getElementById("cfv").textContent=fk;
+  var copies=1+idx+fk;
+  var a=rows*8*copies, b=rows*16*copies, max=b;
+  document.getElementById("cbars").innerHTML=
+    '<div class="brow"><div class="blab">BIGINT</div><div class="btrack">'+
+      '<div class="bfill" style="width:'+(a/max*100)+'%; background:'+ORDER+'"></div>'+
+      '<div class="bval">'+human(a)+'</div></div></div>'+
+    '<div class="brow"><div class="blab">UUID</div><div class="btrack">'+
+      '<div class="bfill" style="width:100%; background:'+CHAOS+'"></div>'+
+      '<div class="bval">'+human(b)+'</div></div></div>'+
+    '<p class="small" style="margin-top:10px">The key is stored '+copies+'× per row (the table itself, plus '+idx+' index'+(idx===1?"":"es")+' and '+fk+' foreign key'+(fk===1?"":"s")+'). Difference: <strong>'+human(b-a)+'</strong>.</p>';
+}
+["cr","ci","cf"].forEach(function(id){ document.getElementById(id).addEventListener("input",calc); });
+calc();
+
+/* ===================== LAB 02: collisions ===================== */
+function collide(){
+  var e=+document.getElementById("colr").value;
+  var n=Math.pow(10,e);
+  // birthday approximation over 2^122 possible values
+  var p=1-Math.exp(-(n*n)/(2*Math.pow(2,122)));
+  var names={3:"a thousand",6:"a million",9:"a billion",12:"a trillion",15:"a quadrillion",18:"a quintillion"};
+  document.getElementById("coln").textContent=names[e]||("10^"+e);
+  var ptxt;
+  if(p<1e-15) ptxt="effectively zero";
+  else if(p<0.0001) ptxt="1 in "+Math.round(1/p).toExponential(1).replace("e+"," × 10^");
+  else ptxt=(p*100).toFixed(4)+"%";
+  document.getElementById("colp").textContent=ptxt;
+  var note;
+  if(e<=9) note="For scale: every row your application will ever write, several times over, with odds far below a hardware memory error silently corrupting the value instead.";
+  else if(e<=12) note="A trillion IDs is more rows than almost any system will ever hold. The odds are still negligible.";
+  else if(e<=15) note="At this point you are generating IDs faster than any real system does, for years, and the risk is still tiny.";
+  else note="This is a deliberately absurd number — roughly every grain of sand on Earth getting its own ID. Only here does the probability become worth a thought.";
+  document.getElementById("colnote").textContent=note;
+}
+document.getElementById("colr").addEventListener("input",collide); collide();
+
+/* ===================== ID generators ===================== */
+function rnd(n){ var b=new Uint8Array(n); crypto.getRandomValues(b); return b; }
+function hex(b){ var s=""; for(var i=0;i<b.length;i++) s+=b[i].toString(16).padStart(2,"0"); return s; }
+function canon(b){ var h=hex(b); return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20); }
+function uuid4(){ var b=rnd(16); b[6]=(b[6]&0x0f)|0x40; b[8]=(b[8]&0x3f)|0x80; return b; }
+function uuid7(){
+  var b=rnd(16), t=Date.now();
+  b[0]=Math.floor(t/1099511627776)&255; b[1]=Math.floor(t/4294967296)&255;
+  b[2]=Math.floor(t/16777216)&255;      b[3]=Math.floor(t/65536)&255;
+  b[4]=Math.floor(t/256)&255;           b[5]=t&255;
+  b[6]=(b[6]&0x0f)|0x70; b[8]=(b[8]&0x3f)|0x80; return b;
+}
+var B32="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function ulidBytes(){ var b=rnd(16), t=Date.now();
+  b[0]=Math.floor(t/1099511627776)&255; b[1]=Math.floor(t/4294967296)&255;
+  b[2]=Math.floor(t/16777216)&255;      b[3]=Math.floor(t/65536)&255;
+  b[4]=Math.floor(t/256)&255;           b[5]=t&255; return b; }
+function ulidStr(b){
+  var t=b[0]*1099511627776+b[1]*4294967296+b[2]*16777216+b[3]*65536+b[4]*256+b[5];
+  var s=""; for(var i=9;i>=0;i--){ s=B32[t%32]+s; t=Math.floor(t/32); }
+  var r=""; for(var j=6;j<16;j++){ r+=B32[b[j]>>3]+B32[((b[j]&7)<<2)%32]; }
+  return s+r.slice(0,16);
+}
+
+/* ===================== LAB 03: bit inspector ===================== */
+var kind="v4", grid=document.getElementById("bitgrid");
+for(var i=0;i<128;i++){ var d=document.createElement("i"); d.className="bit"; grid.appendChild(d); }
+var cells=grid.children;
+function roleOf(k,i){
+  if(k==="ulid") return i<48?"t":"r";
+  if(i>=48&&i<52) return "v";
+  if(i>=64&&i<66) return "v";
+  if(k==="v7") return i<48?"t":"r";
+  return "r";
+}
+function showBits(){
+  var b, str, note;
+  if(kind==="v4"){ b=uuid4(); str=canon(b); note="Every bit is random except the six marked grey. There is no pattern here, which is exactly why the index can't predict where the row goes."; }
+  else if(kind==="v7"){ b=uuid7(); str=canon(b); note="The first 48 bits are the current time in milliseconds — generate again and watch only the amber block creep upward. That rising front is the whole trick."; }
+  else { b=ulidBytes(); str=ulidStr(b); note="Same split as UUIDv7, but with no version or variant bits reserved — which is the price of not being a UUID."; }
+  document.getElementById("bitstr").textContent=str;
+  document.getElementById("bitnote").textContent=note;
+  for(var i=0;i<128;i++){
+    var bit=(b[i>>3]>>(7-(i&7)))&1, role=roleOf(kind,i);
+    var col=role==="t"?ORDER:role==="v"?"#4a5566":CHAOS;
+    cells[i].style.color=col;
+    cells[i].className="bit"+(bit?" on":"");
+    cells[i].style.background=bit?col:"#232b38";
+    cells[i].style.opacity=bit?1:.55;
+  }
+}
+[].slice.call(document.querySelectorAll("[data-kind]")).forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll("[data-kind]").forEach(function(b){ b.classList.remove("on"); });
+    btn.classList.add("on"); kind=btn.dataset.kind; showBits();
+  });
+});
+document.getElementById("regen").addEventListener("click",showBits);
+showBits();
+
+/* ===================== LAB 04: sort test ===================== */
+function sortTest(k){
+  var out=[], n=6, done=0;
+  var cre=document.getElementById("lcre"), sor=document.getElementById("lsor"), vd=document.getElementById("lverd");
+  cre.innerHTML=""; sor.innerHTML=""; vd.innerHTML='<div class="small" style="margin-top:12px">generating…</div>';
+  function step(){
+    var s = k==="v4"?canon(uuid4()) : k==="v7"?canon(uuid7()) : ulidStr(ulidBytes());
+    out.push(s);
+    cre.innerHTML+='<div class="idrow"><span style="color:#6d7b8e">'+out.length+'.</span> '+s+'</div>';
+    if(++done<n){ setTimeout(step,70); return; }
+    var sorted=out.slice().sort();
+    sorted.forEach(function(s,i){
+      var orig=out.indexOf(s)+1, ok=orig===i+1;
+      sor.innerHTML+='<div class="idrow" style="border-color:'+(ok?"rgba(79,184,122,.35)":"rgba(224,92,92,.35)")+'">'+
+        '<span style="color:'+(ok?"#4fb87a":"#e05c5c")+'">'+orig+'.</span> '+s+'</div>';
+    });
+    var kept=sorted.every(function(s,i){ return s===out[i]; });
+    vd.innerHTML='<div class="verdict '+(kept?"ok":"no")+'">'+
+      (kept?"✓ Sorting as text returned them in the exact order they were created. Sort by ID and you have sorted by time.":
+            "✗ Sorting scrambled them. The ID tells you nothing about when the row was made — so you need a separate timestamp column and a separate index on it.")+'</div>';
+  }
+  step();
+}
+document.getElementById("g4").addEventListener("click",function(){ sortTest("v4"); });
+document.getElementById("g7").addEventListener("click",function(){ sortTest("v7"); });
+document.getElementById("gu").addEventListener("click",function(){ sortTest("ulid"); });
+sortTest("v4");
+
+/* ===================== LAB: recommendation ===================== */
+var ans={};
+[].slice.call(document.querySelectorAll("#quiz .q")).forEach(function(q){
+  q.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      q.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on"); ans[q.dataset.q]=b.dataset.v==="1"; recommend();
+    });
+  });
+});
+function recommend(){
+  var box=document.getElementById("rec");
+  var keys=["public","client","merge","time","scale"];
+  if(keys.some(function(k){ return !(k in ans); })){ return; }
+  var pick, why, ddl;
+  if(ans.time && (ans.client||ans.merge||ans.public)){
+    pick="UUIDv4";
+    why="Hiding creation time is the one job v4 still wins outright. You're paying for it with random inserts and a separate timestamp index — so make sure the timing really is sensitive, and not just unfamiliar.";
+    ddl="id uuid PRIMARY KEY DEFAULT gen_random_uuid()";
+  } else if(!ans.client && !ans.merge && !ans.public){
+    pick="BIGINT";
+    why="One database, nothing leaves it, nothing else mints IDs. There is no problem here for a UUID to solve — take the 8 bytes and the fast inserts.";
+    ddl="id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY";
+  } else if(ans.public && !ans.client && !ans.merge && ans.scale){
+    pick="BIGINT inside + UUIDv7 outside";
+    why="Your IDs are exposed, but nothing outside the database needs to create them, and size is already hurting. Two columns gets you small fast joins and an unguessable public handle.";
+    ddl="id        BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,\npublic_id uuid NOT NULL UNIQUE DEFAULT uuidv7()";
+  } else {
+    pick="UUIDv7";
+    why=(ans.client||ans.merge)
+      ? "Something other than the database needs to mint IDs, or rows will arrive from more than one place. That rules out BIGINT, and v7 gets you the independence without giving up ordered inserts."
+      : "Your IDs are exposed, so you want them unguessable — and v7 gives you that without the random-insert bill that v4 charges.";
+    ddl="id uuid PRIMARY KEY DEFAULT uuidv7()";
+  }
+  box.className="rec";
+  box.innerHTML='<div class="big">'+pick+'</div><p style="margin:0 0 12px; font-size:14.5px">'+why+'</p>'+
+    '<pre style="font-size:12px">'+ddl+'</pre>'+
+    (ans.scale?'<p class="small" style="margin:12px 0 0">You said size or throughput already hurts — measure before you commit. That is the one case where the general advice on this page should lose to your own numbers.</p>':'');
+}
+
+/* ===================== copy buttons ===================== */
+[].slice.call(document.querySelectorAll(".cb button")).forEach(function(b){
+  b.addEventListener("click",function(){
+    var t=b.parentNode.querySelector("pre").innerText;
+    navigator.clipboard.writeText(t).then(function(){
+      var o=b.textContent; b.textContent="Copied"; setTimeout(function(){ b.textContent=o; },1200);
+    }).catch(function(){ b.textContent="Select manually"; });
+  });
+});
+})();
+</script>
+</body>
+</html>
