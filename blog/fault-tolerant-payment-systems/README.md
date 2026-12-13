@@ -11,13 +11,13 @@ We will cover two scenarios:
 
 Imagine the scenario below:
 
-![Payment journey: create sale as pending, capture fund, then update the sale to captured, or to declined on a definitive error](assets/pay-01.jpg)
+<img src="assets/pay-01.jpg" alt="Payment journey: create sale as pending, capture fund, then update the sale to captured, or to declined on a definitive error" width="362">
 
 What if every 1 of 10,000 payments get connection drop on `Create Sale {status: pending}` step?
 
 Now look at the scenario below:
 
-![Payment journey with recovery: on a transport error while creating the sale, find the original sale and, if found, continue to capture fund](assets/pay-02.jpg)
+<img src="assets/pay-02.jpg" alt="Payment journey with recovery: on a transport error while creating the sale, find the original sale and, if found, continue to capture fund" width="513">
 
 Instead of allowing 1 of 10,000 payments to fail, we ask the database "`Was the sale entry persisted?`"
 
@@ -25,7 +25,7 @@ Instead of allowing 1 of 10,000 payments to fail, we ask the database "`Was the 
 
 Now what if we start getting `Capture Fund` step to drop connection in every 1 of 10,000 payments too?
 
-![Payment journey with capture recovery: on a connection drop during capture fund, get the transaction status and, if the capture succeeded, update the sale to captured](assets/pay-03.jpg)
+<img src="assets/pay-03.jpg" alt="Payment journey with capture recovery: on a connection drop during capture fund, get the transaction status and, if the capture succeeded, update the sale to captured" width="513">
 
 We mitigated the problem asking the **Payment service** "`Was the payment captured successfully?`"
 
@@ -36,7 +36,7 @@ Nah!
 
 Let's see the diagram below:
 
-![Payment journey with background update: the user is told whether the payment succeeded or failed while the sale status is updated in the background](assets/pay-04.jpg)
+<img src="assets/pay-04.jpg" alt="Payment journey with background update: the user is told whether the payment succeeded or failed while the sale status is updated in the background" width="703">
 
 See, instead of making the user wait for db updates, we pushed that work in background, and responded the user quickly about his payment status.
 
@@ -50,17 +50,17 @@ The user is informed the payment succeeded. Now, it's our job to fix buggy rows 
 
 Imagine the most happy path for a refund journey:
 
-![Refund journey: find the sale for the refund, decline if it is not found, otherwise process the refund and report success to the user](assets/refund-01.jpg)
+<img src="assets/refund-01.jpg" alt="Refund journey: find the sale for the refund, decline if it is not found, otherwise process the refund and report success to the user" width="532">
 
 We find the original sale first, even if a transport error forces a second lookup, and only then we process the refund: no sale, no refund. Customer happy! :D
 
 But in real payment systems, **a pay or refund is not one operation**. It is atleast 3 operations: *a. Create refund entry b. Initiate refund in payment microservice c. Update refund entry.*
 
-![Refund journey in three steps: create a pending refund entry, initiate the refund transaction, then update the refund entry to reversed and return the result to the user](assets/refund-02.jpg)
+<img src="assets/refund-02.jpg" alt="Refund journey in three steps: create a pending refund entry, initiate the refund transaction, then update the refund entry to reversed and return the result to the user" width="532">
 
 Now, just like we covered **Payment journey**, let's put all blocks that guard if connection drops amid any steps during `Create Void, Initiate Refund, or Update Void`.
 
-![Refund journey with recovery: look up the sale, refund entry or transaction status when a connection drops, then return the result to the user while the refund and sale entries are updated in the background](assets/refund-03.jpg)
+<img src="assets/refund-03.jpg" alt="Refund journey with recovery: look up the sale, refund entry or transaction status when a connection drops, then return the result to the user while the refund and sale entries are updated in the background" width="642">
 
 See, we have pushed db update task for Refund & Sale entries in background, since customer should not wait for this.
 
@@ -78,7 +78,7 @@ Here you can take two paths:
 
 Follow the diagram below:
 
-![Refund journey when the sale status is pending: cross-check a stale sale status with the payment microservice before proceeding with the refund](assets/refund-04.jpg)
+<img src="assets/refund-04.jpg" alt="Refund journey when the sale status is pending: cross-check a stale sale status with the payment microservice before proceeding with the refund" width="752">
 
 ---
 
