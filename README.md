@@ -8,16 +8,9 @@ Visual, hands-on posts you can play with while you learn. Each link opens the ar
 
 ## Table of Contents
 
-- [Networking](#networking)
 - [Payment systems](#payment-systems)
+- [Networking](#networking)
 - [Algorithm](#algorithm)
-
-### Networking
-
-- [What happens when you open a website (Part 1 of 4)](https://sayeed1999.github.io/blog/how-a-website-loads/)
-- [Plain HTTP and why it's unsafe (Part 2 of 4)](https://sayeed1999.github.io/blog/plain-http-unsafe/)
-- [Encryption basics: locks, keys and secrets (Part 3 of 4)](https://sayeed1999.github.io/blog/encryption-basics/)
-- [The TLS journey (Part 4 of 4)](https://sayeed1999.github.io/blog/tls-journey/)
 
 ### Payment systems
 
@@ -26,6 +19,13 @@ Visual, hands-on posts you can play with while you learn. Each link opens the ar
 - [How Google Wallet talks over NFC to POS devices](https://sayeed1999.github.io/blog/how-google-wallet-talks-nfc/)
 - [The 12-digit rule behind 100 million unique payment references a day](https://sayeed1999.github.io/blog/rrn-generation/)
 - [Why is PIN encrypted before it travels through the network?](https://sayeed1999.github.io/blog/encrypt-pin-before-it-travels/guarding-the-pin.html)
+
+### Networking
+
+- [What happens when you open a website (Part 1 of 4)](https://sayeed1999.github.io/blog/how-a-website-loads/)
+- [Plain HTTP and why it's unsafe (Part 2 of 4)](https://sayeed1999.github.io/blog/plain-http-unsafe/)
+- [Encryption basics: locks, keys and secrets (Part 3 of 4)](https://sayeed1999.github.io/blog/encryption-basics/)
+- [The TLS journey (Part 4 of 4)](https://sayeed1999.github.io/blog/tls-journey/)
 
 ### Algorithm
 
