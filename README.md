@@ -8,9 +8,14 @@ Visual, hands-on posts you can play with while you learn. Each link opens the ar
 
 ## Table of Contents
 
+- [AI](#ai)
 - [Payment systems](#payment-systems)
 - [Networking](#networking)
 - [Algorithm](#algorithm)
+
+### AI
+
+- [What is AIDLC?](https://sayeed1999.github.io/blog/what-is-aidlc/)
 
 ### Payment systems
 
